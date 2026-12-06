@@ -8,7 +8,6 @@ from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 
 from launch_ros.actions import Node
-from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
@@ -25,8 +24,17 @@ def generate_launch_description():
         package_path, 'worlds', 'empty.world'
     )
 
-    with open(urdf_file, 'r') as file:
+    controllers_file = os.path.join(
+        package_path, 'config', 'controllers.yaml'
+    )
+
+    with open(urdf_file, 'r', encoding='utf-8') as file:
         robot_description = file.read()
+
+    robot_description = robot_description.replace(
+        '/home/maria-magdy/ros2_ws_lab3/install/pick_and_place_description/share/pick_and_place_description/config/controllers.yaml',
+        controllers_file,
+    )
 
     gazebo = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(

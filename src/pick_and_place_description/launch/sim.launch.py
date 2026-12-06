@@ -71,7 +71,16 @@ def generate_launch_description():
         ],
         output='screen'
     )
-
+    spawn_gripper_controller = Node(
+        package='controller_manager',
+        executable='spawner',
+        arguments=[
+            'gripper_controller',
+            '--controller-manager',
+            '/controller_manager'
+        ],
+        output='screen'
+    )
     spawn_joint_state_broadcaster = Node(
         package='controller_manager',
         executable='spawner',
@@ -110,6 +119,13 @@ def generate_launch_description():
             OnProcessExit(
                 target_action=spawn_joint_state_broadcaster,
                 on_exit=[spawn_arm_controller]
+            )
+        ),
+
+        RegisterEventHandler(
+            OnProcessExit(
+                target_action=spawn_arm_controller,
+                on_exit=[spawn_gripper_controller]
             )
         )
     ])

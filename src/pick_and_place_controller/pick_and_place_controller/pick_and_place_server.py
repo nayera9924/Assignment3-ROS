@@ -33,6 +33,11 @@ class PickAndPlaceServer(Node):
             'joint4'
         ]
 
+        self.gripper_joint_names = [
+            'left_finger_joint',
+            'right_finger_joint'
+        ]
+
         self.current_positions = {}
 
         self.action_group = MutuallyExclusiveCallbackGroup()
@@ -49,6 +54,12 @@ class PickAndPlaceServer(Node):
         self.trajectory_publisher = self.create_publisher(
             JointTrajectory,
             '/arm_controller/joint_trajectory',
+            10
+        )
+
+        self.gripper_publisher = self.create_publisher(
+            JointTrajectory,
+            '/gripper_controller/joint_trajectory',
             10
         )
 
@@ -95,6 +106,58 @@ class PickAndPlaceServer(Node):
 
         self.trajectory_publisher.publish(msg)
 
+    def publish_gripper_target(self, positions):
+        msg = JointTrajectory()
+
+        msg.joint_names = self.gripper_joint_names
+
+        point = JointTrajectoryPoint()
+        point.positions = list(positions)
+        point.time_from_start.sec = 1
+
+        msg.points.append(point)
+
+        self.gripper_publisher.publish(msg)
+
+    def move_gripper(self, positions, goal_handle, status):
+
+        self.publish_gripper_target(positions)
+
+        feedback = PickAndPlace.Feedback()
+        feedback.status = status
+        feedback.distance = 0
+
+        for _ in range(50):
+
+            if goal_handle.is_cancel_requested:
+                return False
+
+            goal_handle.publish_feedback(feedback)
+
+            if all(
+                name in self.current_positions
+                for name in self.gripper_joint_names
+            ):
+
+                errors = [
+                    abs(
+                        self.current_positions[name] - target
+                    )
+                    for name, target in zip(
+                        self.gripper_joint_names,
+                        positions
+                    )
+                ]
+
+                if max(errors) < 0.003:
+                    return True
+
+            time.sleep(0.1)
+
+        raise TimeoutError(
+            'Gripper did not reach the target within 5 seconds'
+        )
+
     def calculate_distance(self, target_pose):
 
         if not all(
@@ -138,7 +201,6 @@ class PickAndPlaceServer(Node):
         feedback = PickAndPlace.Feedback()
         feedback.status = status
 
-        # Wait until the joints reach the target
         for _ in range(100):
 
             if goal_handle.is_cancel_requested:
@@ -197,14 +259,17 @@ class PickAndPlaceServer(Node):
                 result.success = False
                 return result
 
-            # Status 1: Gripping phase
-            feedback = PickAndPlace.Feedback()
-            feedback.status = 1
-            feedback.distance = 0
+            # Status 1: Close gripper
+            success = self.move_gripper(
+                [-0.012, 0.012],
+                goal_handle,
+                1
+            )
 
-            goal_handle.publish_feedback(feedback)
-
-            time.sleep(1.0)
+            if not success:
+                goal_handle.canceled()
+                result.success = False
+                return result
 
             # Status 2: Moving to drop
             success = self.move_to_pose(
@@ -218,14 +283,17 @@ class PickAndPlaceServer(Node):
                 result.success = False
                 return result
 
-            # Status 3: Dropping phase
-            feedback = PickAndPlace.Feedback()
-            feedback.status = 3
-            feedback.distance = 0
+            # Status 3: Open gripper
+            success = self.move_gripper(
+                [0.0, 0.0],
+                goal_handle,
+                3
+            )
 
-            goal_handle.publish_feedback(feedback)
-
-            time.sleep(1.0)
+            if not success:
+                goal_handle.canceled()
+                result.success = False
+                return result
 
             goal_handle.succeed()
 

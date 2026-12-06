@@ -9,6 +9,9 @@ controller_manager:
     arm_controller:
       type: joint_trajectory_controller/JointTrajectoryController
 
+    gripper_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
 
 joint_state_broadcaster:
   ros__parameters:
@@ -32,5 +35,22 @@ arm_controller:
 
     state_publish_rate: 50.0
     action_monitor_rate: 20.0
+    allow_partial_joints_goal: false
 
+
+gripper_controller:
+  ros__parameters:
+    joints:
+      - left_finger_joint
+      - right_finger_joint
+
+    command_interfaces:
+      - position
+
+    state_interfaces:
+      - position
+      - velocity
+
+    state_publish_rate: 50.0
+    action_monitor_rate: 20.0
     allow_partial_joints_goal: false

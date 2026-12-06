@@ -69,20 +69,8 @@ source ~/mechatronics_ws/install/setup.bash
 ros2 action send_goal --feedback /pick_and_place pick_and_place_interfaces/action/PickAndPlace "{pick_pose: {position: {x: 0.40049997, y: 0.0, z: 0.08616170}, orientation: {x: 0.0, y: 0.0, z: 0.0, w: 1.0}}, drop_pose: {position: {x: 0.39511879, y: 0.0, z: 0.10616388}, orientation: {x: 0.0, y: 0.0, z: 0.0, w: 1.0}}}"
 ```
 
-## 5. Run the Serial Bridge (2-Servo Demo)
 
-### A. Dry-Run Test (No Arduino Required)
-
-In **Terminal 4**:
-
-```bash
-source ~/mechatronics_ws/install/setup.bash
-ros2 run pick_and_place_controller trajectory_to_serial --ros-args -p dry_run:=true
-```
-
-Then send the `ros2 action send_goal` command from Section 4 and verify `[DRY_RUN] -> J1:...,J2:...` logs appear as trajectory messages are published.
-
-### B. Hardware Test with Arduino (2 Servos: `joint1`, `joint2`)
+## 5. Hardware Test with Arduino (2 Servos: `joint1`, `joint2`)
 
 1. Flash the 2-servo Arduino sketch (`servo_bridge_2.ino`) at `115200` baud.
 2. Connect servo signal pins (e.g., pins `3` and `5`) and ensure **common GND** between Arduino and the servo power supply (use an external 5V supply for servos rather than drawing heavy servo current from the Arduino 5V pin).
